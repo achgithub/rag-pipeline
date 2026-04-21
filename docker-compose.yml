@@ -1,0 +1,58 @@
+services:
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: rag-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: rag
+    ports:
+      - "5432:5432"
+    volumes:
+      - rag_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag"]
+      interval: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - rag_ollama:/root/.ollama
+    # Pull the model on first start
+    entrypoint: >
+      sh -c "ollama serve &
+             sleep 5 &&
+             ollama pull nomic-embed-text &&
+             wait"
+
+  rag-mcp:
+    build: .
+    container_name: rag-mcp
+    restart: unless-stopped
+    stdin_open: true
+    tty: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    environment:
+      RAG_DB:     postgres://rag:rag@postgres:5432/rag?sslmode=disable
+      RAG_OLLAMA: http://ollama:11434
+      RAG_MODEL:  nomic-embed-text
+    volumes:
+      # Mount your Mac code directories into /repos inside the container.
+      # Edit the left-hand side to match your local paths.
+      - ~/code:/repos/code:ro
+      - ~/projects:/repos/projects:ro
+
+volumes:
+  rag_pgdata:
+  rag_ollama:

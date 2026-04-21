@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Starting RAG pipeline — waiting for healthy...",
+            "timeout": 120,
+            "command": "CONTAINERS=\"rag-mcp rag-ollama rag-postgres\"; MISSING=\"\"; for c in $CONTAINERS; do docker ps --format '{{.Names}}' | grep -q \"^${c}$\" || MISSING=\"$MISSING $c\"; done; if [ -n \"$MISSING\" ]; then cd /Users/andrewharris/projects/rag-pipeline && docker compose up -d --wait 2>&1; echo \"{\\\"systemMessage\\\": \\\"RAG pipeline was down — started now. Run /mcp to connect.\\\"}\"; else echo \"{\\\"systemMessage\\\": \\\"RAG pipeline is running.\\\"}\"; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
